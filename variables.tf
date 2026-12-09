@@ -8,6 +8,12 @@ Required:
         - destinations (required)
         - name (required)
         - next_hop (required)
+Optional:
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -18,6 +24,12 @@ EOT
       name         = string
       next_hop     = string
     }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
   validation {
     condition = alltrue([
@@ -27,5 +39,30 @@ EOT
     ])
     error_message = "Each routing_policy list must contain at least 1 items"
   }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_hub_routing_intents : (
+        length(v.name) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_hub_routing_intents : (
+        alltrue([for item in v.routing_policy : (length(item.name) > 0)])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_hub_routing_intents : (
+        alltrue([for item in v.routing_policy : (alltrue([for x in item.destinations : contains(["Internet", "PrivateTraffic"], x)]))])
+      )
+    ])
+    error_message = "must be one of: Internet, PrivateTraffic"
+  }
+  # Note: 4 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
