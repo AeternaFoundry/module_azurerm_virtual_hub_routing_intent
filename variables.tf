@@ -50,6 +50,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.virtual_hub_routing_intents : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.virtual_hub_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_hub_routing_intents : (
         alltrue([for item in v.routing_policy : (length(item.name) > 0)])
       )
     ])
@@ -61,8 +69,15 @@ EOT
         alltrue([for item in v.routing_policy : (alltrue([for x in item.destinations : contains(["Internet", "PrivateTraffic"], x)]))])
       )
     ])
-    error_message = "must be one of: Internet, PrivateTraffic"
+    error_message = "must be one of: \"Internet\", \"PrivateTraffic\""
   }
-  # Note: 4 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_hub_routing_intents : (
+        alltrue([for item in v.routing_policy : (can(regex("^(/[^/]+/[^/]+)+$", item.next_hop)))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
 }
 
